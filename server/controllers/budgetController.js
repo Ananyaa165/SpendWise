@@ -122,7 +122,32 @@ const getCurrentBudget = async (req, res) => {
   }
 };
 
+const getMonthlyBudget = async (req, res) => {
+  try {
+    const budget = await Budget.findOne({
+      userId: req.user._id,
+      year: Number(req.params.year),
+      month: Number(req.params.month)
+    });
+
+    if (!budget) {
+      return res.status(404).json({
+        success: false,
+        message: 'No budget is set for the selected month'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: await getBudgetSummary(budget)
+    });
+  } catch (error) {
+    return handleBudgetError(res, error, 'retrieve');
+  }
+};
+
 module.exports = {
   setMonthlyBudget,
-  getCurrentBudget
+  getCurrentBudget,
+  getMonthlyBudget
 };
