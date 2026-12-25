@@ -1,5 +1,7 @@
+
 const Budget = require('../models/Budget');
 const Transaction = require('../models/Transaction');
+const summarizeBudget = require('../utils/budgetSummary');
 
 const handleBudgetError = (res, error, operation) => {
   if (error.code === 11000) {
@@ -26,6 +28,7 @@ const handleBudgetError = (res, error, operation) => {
 const getBudgetSummary = async (budget) => {
   const startDate = new Date(Date.UTC(budget.year, budget.month - 1, 1));
   const endDate = new Date(Date.UTC(budget.year, budget.month, 1));
+
   const [spending = { totalPaise: 0 }] = await Transaction.aggregate([
     {
       $match: {
@@ -41,33 +44,47 @@ const getBudgetSummary = async (budget) => {
       }
     }
   ]);
-  const spentPaise = spending.totalPaise;
-  const utilizationPercent = (spentPaise / budget.amountPaise) * 100;
-  const status = spentPaise > budget.amountPaise
-    ? 'exceeded'
-    : utilizationPercent >= 80
-      ? 'warning'
-      : 'on_track';
+
+  const summary = summarizeBudget(
+    budget.amountPaise,
+    spending.totalPaise
+  );
 
   return {
     budget,
-    spentPaise,
-    remainingPaise: budget.amountPaise - spentPaise,
-    utilizationPercent,
-    status
+    spentPaise: summary.spentPaise,
+    remainingPaise: summary.remainingPaise,
+    utilizationPercent: summary.utilizationPercentage,
+    status: summary.status
   };
 };
 
 const setMonthlyBudget = async (req, res) => {
   try {
     const { year, month } = req.params;
+
     const budget = await Budget.findOneAndUpdate(
-      { userId: req.user._id, year: Number(year), month: Number(month) },
       {
-        $set: { amountPaise: req.body.amountPaise },
-        $setOnInsert: { userId: req.user._id, year: Number(year), month: Number(month) }
+        userId: req.user._id,
+        year: Number(year),
+        month: Number(month)
       },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      {
+        $set: {
+          amountPaise: req.body.amountPaise
+        },
+        $setOnInsert: {
+          userId: req.user._id,
+          year: Number(year),
+          month: Number(month)
+        }
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true,
+        setDefaultsOnInsert: true
+      }
     );
 
     return res.status(200).json({
@@ -82,6 +99,7 @@ const setMonthlyBudget = async (req, res) => {
 const getCurrentBudget = async (req, res) => {
   try {
     const now = new Date();
+
     const budget = await Budget.findOne({
       userId: req.user._id,
       year: now.getUTCFullYear(),

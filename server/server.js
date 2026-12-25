@@ -4,9 +4,11 @@ const cors = require('cors');
 require('dotenv').config();
 
 const connectDB = require('./config/db');
+
 const authRoutes = require('./routes/authRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
 const budgetRoutes = require('./routes/budgetRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 
 const app = express();
 
@@ -17,10 +19,11 @@ app.use(cors({
 
 app.use(express.json());
 
-// Authentication routes
+// API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/expenses', transactionRoutes);
 app.use('/api/budgets', budgetRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 // Health check route
 app.get('/api/health', (req, res) => {
