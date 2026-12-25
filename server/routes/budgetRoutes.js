@@ -3,7 +3,8 @@ const { body, param, validationResult } = require('express-validator');
 
 const {
   setMonthlyBudget,
-  getCurrentBudget
+  getCurrentBudget,
+  getMonthlyBudget
 } = require('../controllers/budgetController');
 const protect = require('../middleware/authMiddleware');
 
@@ -27,6 +28,23 @@ const validateRequest = (req, res, next) => {
 };
 
 router.get('/current', protect, getCurrentBudget);
+
+router.get(
+  '/:year/:month',
+  protect,
+  [
+    param('year')
+      .isInt({ min: 2020, max: 2100 })
+      .withMessage('Year must be between 2020 and 2100')
+      .toInt(),
+    param('month')
+      .isInt({ min: 1, max: 12 })
+      .withMessage('Month must be between 1 and 12')
+      .toInt()
+  ],
+  validateRequest,
+  getMonthlyBudget
+);
 
 router.put(
   '/:year/:month',
