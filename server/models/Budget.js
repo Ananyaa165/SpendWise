@@ -9,12 +9,6 @@ const budgetSchema = new mongoose.Schema(
       required: [true, 'User ID is required']
     },
 
-    category: {
-      type: String,
-      required: [true, 'Budget category is required'],
-      trim: true
-    },
-
     amountPaise: {
       type: Number,
       required: [true, 'Budget amount is required'],
@@ -44,10 +38,7 @@ const budgetSchema = new mongoose.Schema(
   }
 );
 
-// Prevent duplicate budgets for the same category and month
-budgetSchema.index(
-  { userId: 1, category: 1, month: 1, year: 1 },
-  { unique: true }
-);
+// A user can have one budget for each calendar month.
+budgetSchema.index({ userId: 1, month: 1, year: 1 }, { unique: true });
 
 module.exports = mongoose.model('Budget', budgetSchema);
